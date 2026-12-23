@@ -33,8 +33,6 @@ Sous sa robe de velours rouge : une mousse aux deux chocolats, un insert à la f
 
 <p class="titre-liste">Liste des ingrédients :</p>
 
-Pour 8 personnes
-
 Compotée de framboise :
 
 - 250 g de purée de framboise non sucrée
