@@ -2,7 +2,7 @@
 titre: "Entremet Full Citron vert"
 categories: ["Dessert"]
 themes: ["Noël"]
-regimes: []
+regimes: ["Sans Gluten"]
 date: 2026-12-05
 difficulte: 4
 index_ingredients:
