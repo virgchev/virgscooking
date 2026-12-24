@@ -2,23 +2,43 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Difficulte from '../components/Difficulte.astro';
-import CategoryTiles from "../components/CategoryTiles.astro";
-import { premiereImage } from '../utils/recettes';
+import { premiereImage, getIndex, slugify, NIVEAUX } from '../utils/recettes';
 
 const recettes = (await getCollection('recettes')).sort(
   (a, b) => b.data.date.getTime() - a.data.date.getTime()
 );
 
-const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Catégories dans l'ordre du repas ; une nouvelle catégorie s'ajoute toute seule à la fin
+const ORDRE = ['aperitif', 'entree', 'plat', 'dessert', 'gouter', 'brunch'];
+const rang = (slug) => (ORDRE.includes(slug) ? ORDRE.indexOf(slug) : ORDRE.length);
+const categories = (await getIndex('categories')).sort((a, b) => rang(a.slug) - rang(b.slug));
+const difficultes = NIVEAUX.map((nom, i) => ({
+  slug: String(i + 1),
+  nom: `${'🥄'.repeat(i + 1)} ${nom}`,
+  count: recettes.filter((r) => r.data.difficulte === i + 1).length,
+})).filter((d) => d.count > 0);
+
+// Groupes rangés dans le panneau « Filtres »
+const groupes = [
+  { cle: 'regime', titre: 'Régimes', items: await getIndex('regimes') },
+  { cle: 'theme', titre: 'Thèmes', items: await getIndex('themes') },
+  { cle: 'difficulte', titre: 'Difficulté', items: difficultes },
+].filter((g) => g.items.length > 0);
+
+const slugs = (noms) => noms.map(slugify).join(' ');
+
+// Même fonction dans le <script> plus bas : œ = oe, accents et majuscules ignorés
+const norm = (s) =>
+  s.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const texteDe = (r) =>
   norm(
     [
       r.data.titre,
       r.data.categories.join(' '),
       r.data.themes.join(' '),
-r.data.regimes.join(' '),
+      r.data.regimes.join(' '),
       r.data.ingredients.map((i) => i.nom).join(' '),
-      r.data.index_ingredients.join(' '), 
+      r.data.index_ingredients.join(' '),
       (r.body ?? '')
         .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -28,95 +48,423 @@ r.data.regimes.join(' '),
 ---
 <Base>
   <h1>Toutes les recettes</h1>
-  <CategoryTiles />
-<CategoryTiles champ="themes" chemin="theme" titre="Thèmes" />
-<CategoryTiles champ="regimes" chemin="regime" titre="Régimes" />
 
   <label class="recherche">
-  <span class="sr">Chercher une recette</span>
-  <svg class="loupe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-    <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
-    <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-  </svg>
-  <input id="q" type="search" placeholder="Une recette, un ingrédient…" autocomplete="off" />
-</label>
-  <p id="vide" hidden>Aucune recette trouvée.</p>
+    <span class="sr">Chercher une recette</span>
+    <svg class="loupe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+      <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    <input id="q" type="search" placeholder="Une recette, un ingrédient…" autocomplete="off" />
+  </label>
+
+  <!-- Les tuiles restent de vrais liens vers les pages catégorie / thème / régime -->
+  <nav class="categories" aria-label="Catégories">
+    <a class="tuile" id="tout" href="/" aria-current="true">Tout</a>
+    {categories.map((c) => (
+      <a class="tuile" href={`/categorie/${c.slug}/`} data-cle="categorie" data-val={c.slug} data-nom={c.nom}>
+        {c.nom}<span class="nb">{c.count}</span>
+      </a>
+    ))}
+  </nav>
+
+  <div class="outils">
+    <button id="ouvrir" class="tuile" type="button" aria-expanded="false" aria-controls="panneau">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M4 7h16M7 12h10M10 17h4" />
+      </svg>
+      Filtres<span id="nb-filtres" class="nb"></span>
+    </button>
+    <label class="tri">
+      <span>Trier :</span>
+      <select id="tri">
+        <option value="">Plus récentes</option>
+        <option value="facile">Plus faciles</option>
+        <option value="az">De A à Z</option>
+      </select>
+    </label>
+  </div>
+
+  <div id="voile" class="voile" hidden></div>
+  <section id="panneau" class="panneau" aria-label="Filtres" tabindex="-1" hidden>
+    {groupes.map((g) => (
+      <div class="groupe" role="group" aria-label={g.titre}>
+        <span class="groupe-titre">{g.titre}</span>
+        {g.items.map((c) =>
+          g.cle === 'difficulte' ? (
+            <button class="tuile" type="button" aria-pressed="false" data-cle={g.cle} data-val={c.slug} data-nom={c.nom}>
+              {c.nom}<span class="nb">{c.count}</span>
+            </button>
+          ) : (
+            <a class="tuile" href={`/${g.cle}/${c.slug}/`} data-cle={g.cle} data-val={c.slug} data-nom={c.nom}>
+              {c.nom}<span class="nb">{c.count}</span>
+            </a>
+          )
+        )}
+      </div>
+    ))}
+    <button id="fermer" class="voir" type="button">Voir les recettes</button>
+  </section>
+
+  <div id="actifs" class="actifs" hidden></div>
+  <p id="total" class="total" role="status">{recettes.length} recettes</p>
+  <p id="vide" class="vide" hidden>Aucune recette trouvée. Essayez de retirer un filtre ou un mot 😊</p>
 
   <ul class="carte">
-   {recettes.map((r) => {
-  const img = premiereImage(r);
-  return (
-    <li data-texte={texteDe(r)}>
-      <a class="vignette" href={`/recettes/${r.id}/`} tabindex="-1" aria-hidden="true">
-        {img ? <img src={img} alt="" loading="lazy" /> : <span class="sans-photo">🍽️</span>}
-      </a>
-      <div class="contenu">
-        <a href={`/recettes/${r.id}/`}>
-          <span class="nom">{r.data.titre}</span>
-          <span class="fil" aria-hidden="true"></span>
-          {r.data.minutes && <span class="tps">{r.data.minutes} min</span>}
-        </a>
-        <small>
-          {r.data.categories?.join(' · ')}
-          {r.data.categories?.length > 0 && r.data.difficulte && (
-            <span class="sep" aria-hidden="true">·</span>
-          )}
-          {r.data.difficulte && <Difficulte niveau={r.data.difficulte} />}
-        </small>
-      </div>
-    </li>
-  );
-})}
-  </ul><nav id="pager" class="pager" aria-label="Pagination" hidden>
-  <button id="prec" type="button">← Précédent</button>
-  <span id="info"></span>
-  <button id="suiv" type="button">Suivant →</button>
-</nav>
+    {recettes.map((r) => {
+      const img = premiereImage(r);
+      return (
+        <li
+          data-texte={texteDe(r)}
+          data-titre={r.data.titre}
+          data-categorie={slugs(r.data.categories)}
+          data-theme={slugs(r.data.themes)}
+          data-regime={slugs(r.data.regimes)}
+          data-difficulte={r.data.difficulte ?? ''}
+        >
+          <a class="vignette" href={`/recettes/${r.id}/`} tabindex="-1" aria-hidden="true">
+            {img ? <img src={img} alt="" loading="lazy" /> : <span class="sans-photo">🍽️</span>}
+          </a>
+          <div class="contenu">
+            <a href={`/recettes/${r.id}/`}>
+              <span class="nom">{r.data.titre}</span>
+              <span class="fil" aria-hidden="true"></span>
+              {r.data.minutes && <span class="tps">{r.data.minutes} min</span>}
+            </a>
+            <small>
+              {r.data.categories?.join(' · ')}
+              {r.data.categories?.length > 0 && r.data.difficulte && (
+                <span class="sep" aria-hidden="true">·</span>
+              )}
+              {r.data.difficulte && <Difficulte niveau={r.data.difficulte} />}
+            </small>
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+
+  <nav id="pager" class="pager" aria-label="Pagination" hidden>
+    <button id="prec" type="button">← Précédent</button>
+    <span id="info"></span>
+    <button id="suiv" type="button">Suivant →</button>
+  </nav>
 
   <script>
-  const PAR_PAGE = 10;
+    const PAR_PAGE = 10;
+    const CLES = ['categorie', 'regime', 'theme', 'difficulte'] as const;
+    type Cle = (typeof CLES)[number];
 
-  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const champ = document.getElementById('q') as HTMLInputElement;
-  const vide = document.getElementById('vide') as HTMLElement;
-  const pager = document.getElementById('pager') as HTMLElement;
-  const prec = document.getElementById('prec') as HTMLButtonElement;
-  const suiv = document.getElementById('suiv') as HTMLButtonElement;
-  const info = document.getElementById('info') as HTMLElement;
-  const liste = document.querySelector('.carte') as HTMLElement;
-  const items = [...document.querySelectorAll<HTMLElement>('.carte li')];
+    const norm = (s: string) =>
+      s.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-  let filtres = items;
-  let page = 1;
+    const champ = $<HTMLInputElement>('q');
+    const tri = $<HTMLSelectElement>('tri');
+    const ouvrir = $<HTMLButtonElement>('ouvrir');
+    const fermer = $<HTMLButtonElement>('fermer');
+    const prec = $<HTMLButtonElement>('prec');
+    const suiv = $<HTMLButtonElement>('suiv');
+    const panneau = $('panneau');
+    const voile = $('voile');
+    const tout = $('tout');
+    const actifs = $('actifs');
+    const totalTxt = $('total');
+    const liste = document.querySelector<HTMLElement>('.carte')!;
+    const items = [...liste.querySelectorAll<HTMLElement>('li')]; // déjà triées par date
+    const tuiles = [...document.querySelectorAll<HTMLElement>('.tuile[data-cle]')];
 
-  function afficher() {
-    const total = Math.max(1, Math.ceil(filtres.length / PAR_PAGE));
-    page = Math.min(page, total);
+    const choix: Record<Cle, Set<string>> = {
+      categorie: new Set(), regime: new Set(), theme: new Set(), difficulte: new Set(),
+    };
+    let page = 1;
 
-    items.forEach((li) => (li.hidden = true));
-    filtres.slice((page - 1) * PAR_PAGE, page * PAR_PAGE).forEach((li) => (li.hidden = false));
+    // --- Filtrage ---
+    const valeurs = (li: HTMLElement, cle: Cle) => (li.dataset[cle] ?? '').split(' ');
+    function passe(li: HTMLElement, cle: Cle) {
+      const voulu = [...choix[cle]];
+      if (!voulu.length) return true;
+      const v = valeurs(li, cle);
+      // Régimes : il faut tous les respecter. Autres groupes : un seul suffit.
+      return cle === 'regime' ? voulu.every((x) => v.includes(x)) : voulu.some((x) => v.includes(x));
+    }
 
-    vide.hidden = filtres.length > 0;
-    pager.hidden = total <= 1;
-    prec.disabled = page === 1;
-    suiv.disabled = page === total;
-    info.textContent = `Page ${page} / ${total}`;
-  }
+    function afficher() {
+      const mots = norm(champ.value).split(/\s+/).filter(Boolean);
+      const trouves = items.filter((li) => mots.every((m) => (li.dataset.texte ?? '').includes(m)));
+      const res = trouves.filter((li) => CLES.every((c) => passe(li, c)));
 
-  champ.addEventListener('input', () => {
-    const mots = norm(champ.value).split(/\s+/).filter(Boolean);
-    filtres = items.filter((li) => mots.every((m) => (li.dataset.texte ?? '').includes(m)));
-    page = 1;
+      if (tri.value === 'az') {
+        res.sort((a, b) => a.dataset.titre!.localeCompare(b.dataset.titre!, 'fr'));
+      } else if (tri.value === 'facile') {
+        res.sort((a, b) => Number(a.dataset.difficulte || 9) - Number(b.dataset.difficulte || 9));
+      }
+
+      // Liste + pagination
+      const pages = Math.max(1, Math.ceil(res.length / PAR_PAGE));
+      page = Math.min(Math.max(1, page), pages);
+      items.forEach((li) => (li.hidden = true));
+      res.forEach((li, i) => {
+        li.hidden = Math.floor(i / PAR_PAGE) + 1 !== page;
+        liste.append(li);
+      });
+      $('vide').hidden = res.length > 0;
+      $('pager').hidden = pages <= 1;
+      prec.disabled = page === 1;
+      suiv.disabled = page === pages;
+      $('info').textContent = `Page ${page} / ${pages}`;
+      const nbTxt = `${res.length} recette${res.length > 1 ? 's' : ''}`;
+      totalTxt.textContent = nbTxt;
+      fermer.textContent = res.length ? `Voir ${nbTxt}` : 'Aucune recette';
+
+      // Tuiles : état actif et compteurs
+      for (const t of tuiles) {
+        const cle = t.dataset.cle as Cle;
+        const val = t.dataset.val!;
+        const actif = choix[cle].has(val);
+        const n = trouves.filter(
+          (li) => valeurs(li, cle).includes(val) && CLES.every((c) => (c === cle && c !== 'regime') || passe(li, c))
+        ).length;
+        t.querySelector('.nb')!.textContent = String(n);
+        if (t.tagName === 'BUTTON') t.setAttribute('aria-pressed', String(actif));
+        else if (actif) t.setAttribute('aria-current', 'true');
+        else t.removeAttribute('aria-current');
+        if (n === 0 && !actif) t.setAttribute('aria-disabled', 'true');
+        else t.removeAttribute('aria-disabled');
+      }
+      if (choix.categorie.size) tout.removeAttribute('aria-current');
+      else tout.setAttribute('aria-current', 'true');
+
+      // Étiquettes des filtres du panneau (les catégories se voient déjà)
+      const poses = tuiles.filter((t) => t.dataset.cle !== 'categorie' && choix[t.dataset.cle as Cle].has(t.dataset.val!));
+      $('nb-filtres').textContent = poses.length ? String(poses.length) : '';
+      actifs.hidden = poses.length === 0;
+      actifs.replaceChildren(
+        ...poses.map((t) =>
+          bouton(`${t.dataset.nom} ✕`, `Retirer le filtre ${t.dataset.nom}`, () => basculer(t))
+        ),
+        bouton('Tout effacer', '', () => {
+          CLES.forEach((c) => c !== 'categorie' && choix[c].clear());
+          page = 1;
+          afficher();
+          ouvrir.focus();
+        })
+      );
+      ecrireUrl();
+    }
+
+    function bouton(texte: string, label: string, action: () => void) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = texte;
+      if (label) b.setAttribute('aria-label', label);
+      b.addEventListener('click', action);
+      return b;
+    }
+
+    function basculer(t: HTMLElement) {
+      const s = choix[t.dataset.cle as Cle];
+      const val = t.dataset.val!;
+      s.has(val) ? s.delete(val) : s.add(val);
+      page = 1;
+      afficher();
+    }
+
+    // --- Filtres dans l'adresse : partage et bouton retour ---
+    function ecrireUrl() {
+      const p = new URLSearchParams();
+      CLES.forEach((c) => choix[c].size && p.set(c, [...choix[c]].join(',')));
+      if (champ.value.trim()) p.set('q', champ.value.trim());
+      if (tri.value) p.set('tri', tri.value);
+      if (page > 1) p.set('page', String(page));
+      const qs = p.toString().replace(/%2C/g, ',');
+      history.replaceState(history.state, '', qs ? `?${qs}` : location.pathname);
+    }
+    function lireUrl() {
+      const p = new URLSearchParams(location.search);
+      CLES.forEach((c) =>
+        (p.get(c) ?? '').split(',').forEach((v) => {
+          if (tuiles.some((t) => t.dataset.cle === c && t.dataset.val === v)) choix[c].add(v);
+        })
+      );
+      champ.value = p.get('q') ?? '';
+      tri.value = ['az', 'facile'].includes(p.get('tri') ?? '') ? p.get('tri')! : '';
+      page = Math.floor(Number(p.get('page'))) || 1;
+    }
+
+    // --- Panneau ---
+    const mobile = matchMedia('(max-width: 40rem)');
+    function panneauOuvert(oui: boolean) {
+      panneau.hidden = !oui;
+      voile.hidden = !oui;
+      ouvrir.setAttribute('aria-expanded', String(oui));
+      document.documentElement.classList.toggle('filtres-ouverts', oui);
+      if (oui && mobile.matches) panneau.focus();
+      if (!oui) ouvrir.focus({ preventScroll: true });
+    }
+    ouvrir.addEventListener('click', () => panneauOuvert(panneau.hidden));
+    fermer.addEventListener('click', () => panneauOuvert(false));
+    voile.addEventListener('click', () => panneauOuvert(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panneau.hidden) panneauOuvert(false);
+    });
+
+    // --- Événements ---
+    tuiles.forEach((t) =>
+      t.addEventListener('click', (e) => {
+        // Ctrl/Cmd/Maj + clic : ouvre la page de la catégorie dans un nouvel onglet
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        if (t.getAttribute('aria-disabled') !== 'true') basculer(t);
+      })
+    );
+    tout.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      choix.categorie.clear();
+      page = 1;
+      afficher();
+    });
+    champ.addEventListener('input', () => { page = 1; afficher(); });
+    tri.addEventListener('change', () => { page = 1; afficher(); });
+    const aller = (n: number) => { page += n; afficher(); totalTxt.scrollIntoView({ behavior: 'smooth' }); };
+    prec.addEventListener('click', () => aller(-1));
+    suiv.addEventListener('click', () => aller(1));
+
+    lireUrl();
     afficher();
-  });
-
-  prec.addEventListener('click', () => { page--; afficher(); liste.scrollIntoView({ behavior: 'smooth' }); });
-  suiv.addEventListener('click', () => { page++; afficher(); liste.scrollIntoView({ behavior: 'smooth' }); });
-
-  afficher();
-</script>
+  </script>
 </Base>
 <style>
+  /* Bandeau un peu réduit, sur l'accueil seulement */
+  :global(header.site) { padding-bottom: 0; }
+  :global(header.site a) { max-width: 36rem; margin: 0 auto; }
+  h1 { margin: 1rem 0 1.2rem; }
+
+  .recherche { margin: 0 auto; }
+
+  .tuile {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: .5rem;
+    padding: .45rem .9rem;
+    background: var(--surface);
+    color: var(--encre);
+    border: 1px solid rgba(245, 241, 232, .2);
+    border-radius: 8px;
+    font: 500 1rem/1.2 var(--titre);
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color .2s, color .2s, background .2s;
+  }
+  .tuile:hover { border-color: var(--betterave); color: var(--betterave); }
+  .tuile[aria-current], .tuile[aria-pressed="true"] {
+    background: var(--betterave);
+    border-color: var(--betterave);
+    color: #000;
+  }
+  .tuile[aria-disabled] { opacity: .35; cursor: default; border-color: rgba(245, 241, 232, .2); color: var(--encre); }
+  .nb { font-size: .8rem; color: var(--curcuma); }
+  .nb:empty { display: none; }
+  .tuile[aria-current] .nb, .tuile[aria-pressed="true"] .nb { color: inherit; }
+  button:focus-visible, select:focus-visible { outline: 3px solid var(--curcuma); outline-offset: 3px; }
+
+  .categories { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 1.2rem 0; }
+
+  .outils { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .tri { display: inline-flex; align-items: center; gap: .5rem; font: 500 1rem var(--titre); }
+  .tri select {
+    background: var(--surface);
+    color: var(--encre);
+    border: 1px solid rgba(245, 241, 232, .2);
+    border-radius: 8px;
+    padding: .45rem .6rem;
+    font: inherit;
+  }
+
+  .panneau {
+    margin-top: .8rem;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid rgba(245, 241, 232, .2);
+    border-radius: 12px;
+    background: #111;
+    outline: none;
+  }
+  .panneau[hidden], .voile, .voir { display: none; }
+  .groupe { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .groupe + .groupe { margin-top: 1.1rem; }
+  .groupe-titre {
+    width: 100%;
+    font: 800 .8rem/1 var(--titre);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--betterave);
+  }
+
+  .actifs { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+  .actifs[hidden] { display: none; }
+  .actifs :global(button) {
+    padding: .35rem .8rem;
+    background: none;
+    color: var(--encre);
+    border: 1px solid var(--betterave);
+    border-radius: 999px;
+    font: 500 .95rem/1.2 var(--titre);
+    cursor: pointer;
+  }
+  .actifs :global(button:hover) { color: var(--betterave); }
+  .actifs :global(button:last-child) { border-color: transparent; text-decoration: underline; }
+  .actifs :global(button:focus-visible) { outline: 3px solid var(--curcuma); outline-offset: 2px; }
+
+  .total { margin: 1.2rem 0 0; padding-bottom: .5rem; border-bottom: 2px dotted rgba(127, 127, 127, .5); color: var(--curcuma); font: 500 1rem var(--titre); scroll-margin-top: 1rem; }
+  .vide { text-align: center; }
+  .carte { margin-top: .5rem; }
+
+  /* Téléphone : catégories à faire défiler, filtres en volet du bas */
+  @media (max-width: 40rem) {
+    .categories {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: -1.25rem;
+      padding: .3rem 1.25rem;
+    }
+    .categories::-webkit-scrollbar { display: none; }
+    .tuile { padding-block: .65rem; }
+    .actifs :global(button) { padding-block: .55rem; }
+    .tri span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .tri select { font-size: 1rem; padding-block: .6rem; }
+
+    .voile:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, .65); }
+    .panneau {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 11;
+      max-height: 85dvh;
+      overflow-y: auto;
+      margin: 0;
+      padding-bottom: 0;
+      border-radius: 16px 16px 0 0;
+    }
+    .voir {
+      display: block;
+      position: sticky;
+      bottom: 0;
+      width: 100%;
+      margin: 1.2rem 0 0;
+      padding: .9rem;
+      background: var(--betterave);
+      color: #000;
+      border: 0;
+      border-radius: 10px 10px 0 0;
+      font: 800 1.1rem var(--titre);
+    }
+    :global(html.filtres-ouverts) { overflow: hidden; }
+  }
+
+  /* ---------- Liste et pagination (inchangé) ---------- */
   .carte li { display: flex; align-items: center; gap: 1.2rem; }
   .carte li[hidden] { display: none; }
   .contenu { flex: 1; min-width: 0; }

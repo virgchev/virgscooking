@@ -2,7 +2,7 @@
 titre: "Sorbet poivron"
 categories: ["Entrée"]
 themes: ["Canicule"]
-regimes: ["Sans Gluten","Sans Lactose","Végétarien","Végétalien"]
+regimes: ["Sans Gluten","Sans Lactose","Végétarien","Végétalien","Sans Œufs"]
 date: 2016-08-18
 difficulte: 2
 index_ingredients:
