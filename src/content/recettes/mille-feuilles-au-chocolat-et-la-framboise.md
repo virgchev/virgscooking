@@ -86,7 +86,7 @@ Décor :
   
 10. Pour le dressage, avec une poche à douille avec la ganache chocolat-framboise, garnissez 6 rectangles de feuilletage. Puis, déposez un autre rectangle de feuilletage sur chacun des 6 rectangles garnis.
 
-    [![](/images/6d965ed299.jpg)](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiSehPlzKDGz18noAsrXZiiXLDrcwpytrx5a_XxeIWrywKjF3GVxPoEQ0OfNMFlHJ2-6heudr1v7KaD4Wj3GOCJucje0qRCV4HIDzXQOhr45A2rvmFY8KrUCJ8TTZcbbsB8fmFMeMrMMpo/s1600/20141219_154514.jpg)[![](/images/e1d16d8974.jpg).jpg)](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgg_fZ3Pegt0qbWNorfIhLZx0Ky-wv4UvlQ29PWqiLDK0_ss1V6HlUnib3vtOfL0-NEUCgRDs1djn-9N1EeA5-NCNJB-pdnSfnB-lYoZFc9pYhyphenhyphen_zNjySqf0n_ykDZTYIG1m-UA8JMIork/s1600/20141219_154526(0).jpg)
+    [![](/images/6d965ed299.jpg)](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiSehPlzKDGz18noAsrXZiiXLDrcwpytrx5a_XxeIWrywKjF3GVxPoEQ0OfNMFlHJ2-6heudr1v7KaD4Wj3GOCJucje0qRCV4HIDzXQOhr45A2rvmFY8KrUCJ8TTZcbbsB8fmFMeMrMMpo/s1600/20141219_154514.jpg)[![](/images/e1d16d8974.jpg)](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgg_fZ3Pegt0qbWNorfIhLZx0Ky-wv4UvlQ29PWqiLDK0_ss1V6HlUnib3vtOfL0-NEUCgRDs1djn-9N1EeA5-NCNJB-pdnSfnB-lYoZFc9pYhyphenhyphen_zNjySqf0n_ykDZTYIG1m-UA8JMIork/s1600/20141219_154526(0).jpg)
 
       
     Ensuite, avec une autre poche à douille, garnissez de la crème pâtissière au chocolat.
