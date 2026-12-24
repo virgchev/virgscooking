@@ -200,6 +200,14 @@ input::placeholder { color: var(--encre); opacity: .5; }
   color: var(--betterave);
 }
 
+/* Titre placé à la main dans la fiche (plusieurs méthodes) : remplace le titre automatique */
+.etapes .titre-etapes {
+  margin: 2.5rem 0 1.2rem;
+  font: 800 1.5rem/1.2 var(--titre);
+  color: var(--betterave);
+}
+.etapes .titre-etapes ~ ol:first-of-type::before { content: none; }
+
 /* Séparateur avant le texte qui suit la liste numérotée */
 .etapes > ol + p,
 .etapes > ol + blockquote {
