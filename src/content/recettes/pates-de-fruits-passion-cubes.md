@@ -3,7 +3,7 @@ titre: "Pâtes de fruits fruit de la passion en cubes"
 categories: ["Dessert"]
 themes: ["Noël"]
 regimes: ["Sans Gluten","Sans Lactose","Sans Œufs","Végétarien","Végétalien"]
-date: 2026-12-06
+date: 2026-11-29
 difficulte: 2
 index_ingredients:
   - "purée de fruit de la passion"

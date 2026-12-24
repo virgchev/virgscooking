@@ -3,7 +3,7 @@ titre: "Pâtes de fruits framboise en cœurs"
 categories: ["Dessert"]
 themes: ["Saint-Valentin"]
 regimes: ["Sans Gluten","Sans Lactose","Sans Œufs","Végétarien","Végétalien"]
-date: 2026-12-06
+date: 2026-11-29
 difficulte: 2
 index_ingredients:
   - "purée de framboise"
