@@ -1,0 +1,186 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import CategoryTiles from '../components/CategoryTiles.astro';
+import { premiereImage, NIVEAUX } from '../utils/recettes';
+
+const recettes = (await getCollection('recettes')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+// Le patchwork : la dernière recette en grand, puis les 5 précédentes, toutes de la même taille
+const CASES = ['a', 'b', 'c', 'd', 'e', 'f'];
+
+// Les photos sont centrées toutes seules. Si le plat n'est pas au milieu de la photo,
+// ajouter ici : 'nom-du-fichier': 'horizontal vertical' (0% = gauche / haut, 100% = droite / bas)
+const CADRAGES: Record<string, string> = {
+  'gaufres-sans-gluten': '33% 50%',
+  'buche-christmas-express': '32% 50%',
+  'macarons-mojito': '50% 0%',
+  'entremet-full-citron-vert': '50% 60%',
+};
+
+const patchwork = recettes
+  .filter((r) => premiereImage(r))
+  .slice(0, CASES.length)
+  .map((r, i) => ({ nom: CASES[i], r, img: premiereImage(r)!, cadrage: CADRAGES[r.id] }));
+---
+<Base>
+  <!-- Les anciens liens avec recherche ou filtres (/?q=…, /?categorie=…) mènent à la nouvelle page -->
+  <script is:inline>
+    if (/[?&](q|categorie|regime|theme|difficulte|tri|page)=/.test(location.search)) {
+      location.replace('/recettes/' + location.search);
+    }
+  </script>
+
+  <h1>Bienvenue dans ma cuisine !</h1>
+  <p class="intro">
+    Des recettes gourmandes 😋 et un blog fait maison, lui aussi ! Alors, qu'est-ce qu'on mange ?
+  </p>
+
+  <form class="chercher" action="/recettes/" method="get" role="search">
+    <label class="recherche">
+      <span class="sr">Chercher une recette</span>
+      <svg class="loupe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+        <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <input name="q" type="search" placeholder="Une recette, un ingrédient…" autocomplete="off" />
+    </label>
+  </form>
+
+  <p class="suite"><a class="bouton" href="/recettes/">Voir les {recettes.length} recettes</a></p>
+
+  <CategoryTiles titre="Ou par envie" />
+
+  <h2>Mes dernières gourmandises</h2>
+  <div class="patchwork">
+    {patchwork.map((p) => (
+      <a class={`photo case-${p.nom}`} href={`/recettes/${p.r.id}/`}>
+        {p.nom === 'a' && <span class="scotch">La petite dernière</span>}
+        <img src={p.img} alt="" style={p.cadrage && `object-position: ${p.cadrage}`} loading={p.nom === 'a' ? 'eager' : 'lazy'} />
+        <span class="legende">
+          <span class="nom">{p.r.data.titre}</span>
+          {p.r.data.difficulte && (
+            <span class="cuilleres" role="img" aria-label={`Difficulté : ${NIVEAUX[p.r.data.difficulte - 1]}`}>
+              {'🥄'.repeat(p.r.data.difficulte)}
+            </span>
+          )}
+        </span>
+      </a>
+    ))}
+  </div>
+</Base>
+
+<style>
+  /* Bandeau un peu réduit */
+  :global(header.site) { padding-bottom: 0; }
+  :global(header.site a) { max-width: 36rem; margin: 0 auto; }
+
+  h1 { margin: 1rem 0 .6rem; color: var(--curcuma); }
+  .intro { max-width: 34rem; margin: 0 auto 1.2rem; text-align: center; text-wrap: balance; }
+  .chercher .recherche { margin: 0 auto; }
+  h2 { margin: 2.4rem 0 1.4rem; font: 800 1.5rem/1.2 var(--titre); text-align: center; color: var(--betterave); }
+
+  /* Patchwork : changer 46rem pour l'agrandir ou le réduire */
+  .patchwork {
+    display: grid;
+    grid-template-areas:
+      "a a b"
+      "a a c"
+      "d e f";
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .9rem;
+    max-width: 46rem;
+    margin: 0 auto;
+  }
+  .case-a { grid-area: a; } .case-b { grid-area: b; } .case-c { grid-area: c; }
+  .case-d { grid-area: d; } .case-e { grid-area: e; } .case-f { grid-area: f; }
+
+  .photo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: .45rem .45rem 0;
+    background: #fff;
+    color: #1a1a1a;
+    text-decoration: none;
+    border-radius: 2px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .5);
+    transform: rotate(-1deg);
+    transition: transform .2s ease;
+  }
+  .photo:nth-child(even) { transform: rotate(.9deg); }
+  .photo:nth-child(3n) { transform: rotate(-.5deg); }
+  .photo.case-a { transform: rotate(-.7deg); }
+  .photo:hover, .photo:focus-visible { transform: rotate(0) scale(1.03); z-index: 1; }
+  .photo img { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; }
+  .case-a img { flex: 1; height: 0; min-height: 0; aspect-ratio: auto; }
+
+  .legende {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+    height: 3.9rem;
+    padding: .35rem 0;
+    text-align: center;
+  }
+  .nom {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font: 800 .88rem/1.15 var(--titre);
+    text-wrap: balance;
+  }
+  .case-a .nom { font-size: 1.2rem; }
+  .photo:hover .nom { color: #b83a6a; }
+  .cuilleres { font-size: .75rem; line-height: 1; letter-spacing: .08em; }
+
+  .scotch {
+    position: absolute;
+    top: -.8rem;
+    left: 50%;
+    z-index: 1;
+    padding: .35rem 1.1rem;
+    background: var(--curcuma);
+    font: 800 .85rem/1.2 var(--titre);
+    white-space: nowrap;
+    transform: translateX(-50%) rotate(-2deg);
+  }
+
+  .suite { margin: 1.5rem 0 1.8rem; text-align: center; }
+  .bouton {
+    display: inline-block;
+    padding: .75rem 1.6rem;
+    background: var(--betterave);
+    color: #000;
+    border-radius: 999px;
+    font: 800 1.1rem/1.2 var(--titre);
+    text-decoration: none;
+    transition: background .2s;
+  }
+  .bouton:hover { background: var(--curcuma); }
+
+  /* Téléphone : la dernière recette en grand, puis deux colonnes */
+  @media (max-width: 40rem) {
+    .patchwork {
+      grid-template-areas:
+        "a a"
+        "b c"
+        "d e";
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .7rem;
+      max-width: 21rem;
+    }
+    .case-f { display: none; } /* 5 recettes, pour ne pas laisser de trou */
+    .case-a img { flex: none; height: auto; aspect-ratio: 5 / 4; }
+    .photo { padding: .4rem .4rem 0; }
+    .nom { font-size: .82rem; }
+    .case-a .nom { font-size: 1.1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .photo { transition: none; } }
+</style>

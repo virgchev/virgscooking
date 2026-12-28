@@ -1,6 +1,6 @@
 ---
 titre: "Tian aux Légumes du Soleil et Chèvre façon Elodie"
-categories: ["Plat"]
+categories: ["Plat", "Accompagnement"]
 themes: []
 regimes: ["Sans Gluten"]
 date: 2015-06-16

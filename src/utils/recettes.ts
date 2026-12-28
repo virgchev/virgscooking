@@ -59,3 +59,14 @@ export async function cheminsIndex(champ: ChampIndex) {
     },
   }));
 }
+
+// Largeur / hauteur d'une photo de public/ (1 si elle est introuvable)
+export async function ratioImage(src: string): Promise<number> {
+  try {
+    const sharp = (await import("sharp")).default;
+    const { width = 1, height = 1, orientation = 1 } = await sharp(`public${decodeURI(src)}`).metadata();
+    return orientation >= 5 ? height / width : width / height; // photo tournée par le téléphone
+  } catch {
+    return 1;
+  }
+}

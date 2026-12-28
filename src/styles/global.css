@@ -45,7 +45,9 @@ h1 { font: 800 2rem/1.1 var(--titre); letter-spacing: -.02em; margin: 2.5rem 0 1
 .etapes li { margin-bottom: .9rem; padding-left: .3rem; }
 .etapes li::marker { font: 800 1.2rem var(--titre); color: var(--betterave); }
 
-footer { margin-top: 4rem; font-style: italic; opacity: .7; }
+footer { margin-top: 4rem; font-style: italic; text-align: center; color: rgba(245, 241, 232, .75); }
+footer a { color: var(--curcuma); }
+footer a:hover { color: var(--betterave); }
 
 article img {
   display: block;
