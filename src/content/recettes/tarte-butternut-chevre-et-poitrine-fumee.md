@@ -1,6 +1,6 @@
 ---
 titre: "Tarte Butternut, Chèvre et Poitrine Fumée Façon Coralie"
-categories: ["Plat"]
+categories: ["Plat", "Brunch"]
 themes: []
 regimes: []
 date: 2016-01-24

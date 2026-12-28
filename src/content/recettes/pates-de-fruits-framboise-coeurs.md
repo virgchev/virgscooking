@@ -1,7 +1,7 @@
 ---
-titre: "Pâtes de fruits framboise en cœurs"
+titre: "Pâtes de fruits framboise"
 categories: ["Dessert"]
-themes: ["Saint-Valentin"]
+themes: ["Saint-Valentin", "Noël"]
 regimes: ["Sans Gluten","Sans Lactose","Sans Œufs","Végétarien","Végétalien"]
 date: 2026-11-29
 difficulte: 2

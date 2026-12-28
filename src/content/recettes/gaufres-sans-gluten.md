@@ -1,7 +1,7 @@
 ---
 titre: "Gaufres sans gluten"
-categories: ["Dessert", "Goûter"]
-themes: []
+categories: ["Dessert", "Goûter", "Brunch"]
+themes: ["Saint-Valentin"]
 regimes: ["Sans Gluten","Végétarien"]
 date: 2026-12-27
 difficulte: 1

@@ -1,6 +1,6 @@
 ---
 titre: "Gaufres Au Pesto, Saumon et Chantilly Citronnée"
-categories: ["Entrée","Plat"]
+categories: ["Entrée","Plat", "Brunch"]
 themes: []
 regimes: []
 date: 2015-01-01

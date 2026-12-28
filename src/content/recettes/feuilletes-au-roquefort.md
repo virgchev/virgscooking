@@ -1,6 +1,6 @@
 ---
 titre: "Feuilletés Au Roquefort"
-categories: ["Entrée"]
+categories: ["Entrée", "Plat"]
 themes: []
 regimes: []
 date: 2016-01-30
